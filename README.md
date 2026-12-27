@@ -56,7 +56,7 @@ pio device monitor      # serielle Ausgabe (115200 Baud)
 | Einstellung | Wert | Warum |
 |---|---|---|
 | `board` | `m5stack-cores3` | CoreS3 / SE / Lite, ESP32-S3, 320x240 |
-| `board_build.partitions` | `huge_app.csv` | WiFi + SD + RFID passen nicht in die Standardtabelle |
+| `board_build.partitions` | `min_spiffs.csv` | Zwei Programmplätze zu 1,875 MB für das Firmware-Update aus dem Internet |
 | `-DBOARD_HAS_PSRAM` | | der Offscreen-Puffer liegt im PSRAM |
 | `-DARDUINO_USB_CDC_ON_BOOT=1` | | der CoreS3 meldet sich als natives USB-CDC |
 | `ArduinoJson` | `^6.21.5` | Version 7 wäre API-inkompatibel |
@@ -155,8 +155,8 @@ Die Titelzeile blendet `lang tippen = ..` als Erinnerung ein.
 Statusleiste, animiertes Logo und darunter **alle Kommandos als Kacheln**:
 
 ```
-RESET   REBOOT   MENU    POWER   CPU
-JOY     RFID     SD      STATUS  SETUP
+RESET   REBOOT  MENU    POWER   CPU     KERNAL
+CONFIG  JOY     RFID    SD      STATUS  SETUP
 ```
 
 | Kachel | Wirkung |
@@ -166,6 +166,8 @@ JOY     RFID     SD      STATUS  SETUP
 | `MENU` | Ultimate-Menü öffnen/schließen (`machine:menu_button`) |
 | `POWER` | c64u ausschalten – **immer** mit Sicherheitsabfrage: innerhalb der *PowerOff Zeit* (Werk: 0,7 s) dieselbe Kachel ein zweites Mal antippen |
 | `CPU` | CPU-Geschwindigkeit lesen und setzen |
+| `KERNAL` | Kernal-ROM wählen (`C64 and Cartridge Settings/Kernal ROM`), dauerhaft + Neustart |
+| `CONFIG` | Konfiguration als `.cfg` per FTP speichern/laden, dauerhaft + Neustart |
 | `JOY` | Joystickports im c64u tauschen – Config *U64 Specific Settings → Joystick Swapper*, ein Tipper schaltet zwischen *Normal* und *Swapped* um |
 | `RFID` | Karte auflegen → Pfad lesen → Programm starten |
 | `SD` | Datei auf SD wählen und direkt starten (ohne Karte) |
@@ -197,6 +199,8 @@ Lade-IC gelesen (`kBattPollMs`); auf der Status-Seite steht er als Zahl.
 | **NFC-Dump** | Aktion: Karte auflegen → kompletten Inhalt auf die SD sichern |
 | **NFC-Restore** | Aktion: Dump auswählen → Karte auflegen → zurückschreiben |
 | **WLAN** | Aktion: Untermenü der WLAN-Einrichtung (siehe Abschnitt *WLAN einrichten*) |
+| **Firmware-Update** | Aktion: im Internet nach neuer Firmware suchen und aufspielen |
+| Update-Suche | On / Off – einmal am Tag im Hintergrund nachsehen und melden |
 | PowerOff Zeit | 0,5 / 0,7 / 1,0 / 1,5 / 2,0 / 2,5 / 3,0 s – Fenster für den zweiten Tipper auf die POWER-Kachel |
 | Animations | On / Off |
 | Effect | Auto, Static, Water, RotoZoom, SineWave, Ripple, Raster |
@@ -216,6 +220,17 @@ Lade-IC gelesen (`kBattPollMs`); auf der Status-Seite steht er als Zahl.
 Alles wird im Flash (NVS) gespeichert und beim Start wieder geladen.
 
 ---
+
+### Kernal, Konfiguration und Firmware-Update (seit v1.7.0)
+
+- **KERNAL**: Kernal-ROM des c64u wählen – dauerhaft gespeichert, danach Neustart.
+  Karte `CMD:KERNAL=<Datei>`.
+- **CONFIG**: ganze Einstellung als `.cfg` (Format des c64u) speichern oder laden,
+  über den FTP-Dienst des c64u. Standardordner `/Flash/config`, Network/Ethernet/WiFi
+  bleiben immer außen vor. Karte `CMD:CFG=<Datei>`.
+- **SETUP → Firmware-Update**: holt signierte Firmware von 1mhz.de, einmal am Tag wird
+  im Hintergrund nachgesehen (*Update-Suche*). Einmalig muss 1.7.0 per Webflash/USB
+  aufgespielt werden (neue Speicheraufteilung).
 
 ## 4. RFID: Pfad auf die Karte schreiben und lesen
 

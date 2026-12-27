@@ -43,7 +43,8 @@ Die fertige Firmware lässt sich direkt im Browser aufspielen, ganz ohne VS Code
 und PlatformIO: **https://1mhz.de/M5-webflash/** in **Chrome** oder **Edge** am Computer öffnen
 (Safari und Firefox können kein USB), den CoreS3 per USB-**Daten**kabel anschließen,
 Gerät und Sprache wählen und auf *Installieren* klicken. Dieselbe Seite
-spielt später auch jedes Update auf.
+spielt später auch jedes Update auf – ab Version 1.7.0 geht das auch direkt am
+Gerät (Kapitel *Firmware-Update aus dem Internet*).
 
 Die Firmware von der Seite enthält keine Zugangsdaten. WLAN und die Adresse des
 c64u richtest du danach wie unten beschrieben am Gerät ein. Schlägt die
@@ -110,8 +111,8 @@ Oben die Statusleiste, in der Mitte das animierte Logo, darunter alle Befehle
 als Kacheln:
 
 ```
-RESET   REBOOT   MENU    POWER   CPU
-JOY     RFID     SD      STATUS  SETUP
+RESET   REBOOT  MENU    POWER   CPU     KERNAL
+CONFIG  JOY     RFID    SD      STATUS  SETUP
 ```
 
 Du tippst eine Kachel einfach an – ein Tipper wählt sie aus und führt sie
@@ -124,6 +125,8 @@ gleich aus.
 | **MENU** | Öffnet oder schließt das Ultimate-Menü am C64 |
 | **POWER** | Schaltet den C64 aus – zur Sicherheit zweimal antippen |
 | **CPU** | CPU-Geschwindigkeit ansehen und ändern |
+| **KERNAL** | Kernal-ROM des C64 wechseln (z. B. JiffyDOS, DolphinDOS) |
+| **CONFIG** | Konfiguration des c64u speichern oder laden |
 | **JOY** | Joystickports am C64 tauschen (Normal ↔ Swapped) |
 | **RFID** | Karte auflegen und das darauf gespeicherte Spiel starten |
 | **SD** | Ein Spiel direkt von der SD-Karte auswählen und starten |
@@ -217,6 +220,69 @@ CoreS3 setzt die Einstellung *Joystick Swapper* in der C64-Konfiguration, genau 
 bei der CPU-Geschwindigkeit. Der Stand bleibt deshalb erhalten, bis er wieder
 geändert wird – auch über einen Reset hinweg.
 
+# Kernal wechseln
+
+Über die Kachel **KERNAL** siehst du alle Kernal-ROMs, die auf deinem c64u liegen – der
+CoreS3 liest die Liste direkt vom Gerät. Oben steht der aktive Kernal.
+
+Einen Kernal antippen. Der CoreS3 stellt ihn ein,
+**speichert ihn im Flash des c64u** und startet den C64 neu. Der neue Kernal
+bleibt also auch nach dem Ausschalten aktiv. Ist der gewählte Kernal schon aktiv,
+erscheint nur *KERNAL IST AKTIV*.
+
+Neue Kernal-ROMs kopierst du wie gewohnt auf den c64u (Ordner `/Flash/roms`), dann
+tauchen sie auch im CoreS3 auf.
+
+# Konfiguration speichern und laden
+
+Über die Kachel **CONFIG** sicherst du die ganze Einstellung des c64u in eine Datei oder
+lädst eine gespeicherte zurück – etwa eine Konfiguration pro Spiel oder Demo.
+
+Die Dateien liegen **auf dem c64u** und haben dessen eigenes Format (`.cfg`), wie
+*Save to file* im Menü des c64u. Du kannst sie deshalb auch im c64u-Menü laden
+und dort umbenennen, und umgekehrt lädt der CoreS3 Dateien, die du am c64u
+gespeichert hast.
+
+Voraussetzung: Am c64u ist unter *Network Settings* der **FTP File Service**
+eingeschaltet (Werkseinstellung). Darüber liest und schreibt der CoreS3 die
+Dateien.
+
+## Speichern
+
+Bei den Rückfragen tippst du einfach auf die Antwort; *Zurück* unten links geht eine Ebene hoch.
+
+1. **CONFIG → Speichern** wählen.
+2. Frage *in /Flash/config speichern?* – **Ja** (Vorwahl) speichert sofort dort.
+3. **Nein, Verzeichnis wählen** zeigt die Ordner des c64u. Antippen öffnet einen Ordner, *.. zurück* geht eine Ebene hoch, **[ hier speichern ]** legt die Datei
+   im offenen Ordner ab.
+
+Der Dateiname setzt sich aus dem aktiven Kernal und Datum/Uhrzeit zusammen, z. B.
+`C64DolphinDos26_261227-1405.cfg` (Jahr, Monat, Tag – Stunde, Minute). Wird der
+Name länger als 31 Zeichen, steht nur das Datum darin. Gibt es den Namen schon,
+wird `-2` angehängt. Die Uhrzeit holt sich der CoreS3 aus dem Internet.
+
+## Laden
+
+1. **CONFIG → Laden** wählen.
+2. Frage *aus /Flash/config laden?* – **Ja** zeigt die Dateien dort, **Nein** lässt
+   dich in einem anderen Ordner suchen.
+3. Datei wählen.
+4. Frage *aktuelle Config vorher sichern?* – Vorwahl **Nein**. Mit **Ja** wird die
+   aktuelle Einstellung vorher als `aktuell_<Datum>.cfg` in denselben Ordner
+   geschrieben.
+
+Danach setzt der CoreS3 alle Werte, **speichert sie im Flash** des c64u und startet
+den C64 neu. Die geladene Konfiguration bleibt also auch nach dem Ausschalten.
+
+## Gut zu wissen
+
+- Die Abschnitte **Network**, **Ethernet** und **WiFi** werden beim Speichern und
+  beim Laden immer ausgelassen. So kann eine Konfiguration den c64u nicht so
+  umstellen, dass der CoreS3 ihn nicht mehr erreicht.
+- Eine Datei darf auch nur einen Teil enthalten, z. B. nur den Kernal – dann
+  ändert sich auch nur dieser Teil.
+- Per Karte geht es ohne Rückfrage, siehe *Befehlskarten*.
+
 # Spiele per Karte starten (RFID)
 
 Voraussetzung: RFID2-Leser angeschlossen, microSD mit deinen Spielen eingelegt,
@@ -296,6 +362,8 @@ tragen. Aufgelegt löst sie ihn sofort aus, ganz ohne Menü und ohne SD-Karte.
 | **CPU x MHz** | Stellt die CPU auf den auf der Karte hinterlegten Wert |
 | **Joystick tauschen** | Vertauscht die Joystickports (Normal ↔ Swapped) |
 | **Joystick Normal / Swapped / WASD P1 / WASD P2** | Setzt die Portbelegung fest auf diesen Wert |
+| **Kernal …** | Wechselt den Kernal dauerhaft und startet den C64 neu |
+| **Config …** | Lädt eine Konfiguration vom c64u dauerhaft und startet neu |
 
 ## Eine Befehlskarte anlegen
 
@@ -303,7 +371,8 @@ tragen. Aufgelegt löst sie ihn sofort aus, ganz ohne Menü und ohne SD-Karte.
 2. Aus der Liste den gewünschten Befehl aussuchen. Nach den festen Einträgen
    folgen erst die Joystick-Belegungen, dann alle CPU-Stufen, die dein C64
    anbietet – eine Karte „CPU 10 MHz" ist also ein einziger Klick. Rechts steht
-   *JOY* oder *CPU*, damit du die beiden Blöcke auseinanderhältst.
+   *JOY* oder *CPU*, damit du die Blöcke auseinanderhältst. Danach folgen die
+   Kernal-ROMs (*KRN*) und die Dateien aus `/Flash/config` (*CFG*).
 3. Karte auflegen, *KARTE OK* bedeutet: geschrieben und geprüft.
 
 ## PowerOff mit Abfrage
@@ -347,6 +416,8 @@ CMD:JOY             Joystickports umschalten
 CMD:JOY=SWAPPED     Ports fest setzen; auch NORMAL, WASD1, WASD2
 CMD:DIRECT=192.168.4  Direktmodus mit diesem Netz einschalten
 CMD:DIRECT=OFF      Direktmodus aus, zurück ins gespeicherte WLAN
+CMD:KERNAL=JiffyDOS_C64.bin   Kernal wechseln (dauerhaft, Neustart)
+CMD:CFG=JiffyDos601.cfg      Konfiguration laden (dauerhaft, Neustart)
 ```
 
 Groß- und Kleinschreibung sind egal. Dasselbe Format verstehen die M5Dial- und
@@ -647,6 +718,35 @@ der schlafende c64u im Direktnetz angemeldet bleibt.
 - Die Statusseite zeigt *WoL ok*, sobald eine MAC bekannt ist.
 - Läuft der c64u, bleibt POWER das normale Ausschalten mit Abfrage.
 
+# Firmware-Update aus dem Internet
+
+Ab Version 1.7.0 holt sich der CoreS3 neue Firmware selbst – ohne Computer.
+
+1. **SETUP → Firmware-Update** wählen. Oben steht die installierte Version.
+2. Der CoreS3 fragt bei 1mhz.de nach. Es erscheint *aktuell* oder die neue
+   Version mit ihrer Größe.
+3. **Antippen** spielt sie auf. Ein Balken zeigt den Fortschritt, danach startet der
+   CoreS3 neu. Einstellungen und WLAN-Daten bleiben erhalten.
+
+Das Update geht nur im Heimnetz, nicht im Direktmodus (dort fehlt das Internet).
+
+**Automatische Suche:** Ist *SETUP → Update-Suche* auf *On* (ab Werk), sieht der
+CoreS3 **einmal am Tag** von selbst nach – im Hintergrund, kurz nachdem er sich
+verbunden hat und auf dem Startbild steht. Gibt es eine neue Version, erscheint
+kurz *UPDATE v…*, die Kachel **SETUP** wird blau, und unter *Firmware-Update* steht *neu …*. Aufgespielt wird
+nie von selbst, sondern erst, wenn du es im Menü bestätigst.
+
+**Sicherheit:** Jede Firmware ist digital signiert. Der CoreS3 prüft die Signatur
+und die Prüfsumme und spielt nur Firmware auf, die vom Projekt stammt und für
+genau dieses Gerät und diese Sprache gebaut ist. Bricht der Download ab, bleibt die
+bisherige Firmware unverändert.
+
+**Einmalig nötig:** Für das Update braucht der CoreS3 eine neue Aufteilung seines
+Speichers. Wer von einer Version vor 1.7.0 kommt, spielt 1.7.0 deshalb **einmal**
+über die Webflash-Seite auf (siehe *Firmware aufspielen*). Bei der Frage, ob das
+Gerät gelöscht werden soll, *nicht löschen* wählen, dann bleiben die Einstellungen
+erhalten. Alle weiteren Updates gehen dann über das Menü.
+
 # Einstellungen im Überblick
 
 Im **Setup** findest du nach den NFC-Aktionen alle Einstellungen. Sie werden
@@ -660,6 +760,8 @@ dauerhaft gespeichert und nach dem Aus- und Einschalten wieder geladen.
 | **NFC-Cmd** | Befehlskarte anlegen (siehe Kapitel *Befehlskarten*) |
 | **NFC-Cmd PowOff** | Vorgabe für die Abfragezeit einer PowerOff-Befehlskarte: 3, 5, 8, 15 s |
 | **WLAN** | Untermenü der WLAN-Einrichtung (siehe Kapitel *WLAN einrichten*) |
+| **Firmware-Update** | Sucht im Internet nach neuer Firmware und spielt sie auf (siehe Kapitel *Firmware-Update aus dem Internet*) |
+| **Update-Suche** | *On* = einmal am Tag im Hintergrund nachsehen und melden (ab Werk), *Off* = nur von Hand |
 | **Auto-NFC** | Abstand der Hintergrundabfrage: *Off*, *1.5s*, *0.7s*, *0.3s* |
 
 ## Ausschalten

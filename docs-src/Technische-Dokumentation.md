@@ -75,7 +75,7 @@ reproduzierbar sind. Wesentliche Festlegungen:
 |---|---|---|
 | `board` | `m5stack-cores3` | CoreS3 / CoreS3 SE / CoreS3 Lite |
 | `platform` | `espressif32` | Arduino-Framework |
-| `board_build.partitions` | `huge_app.csv` | WiFi + SD + RFID überschreiten die Standard-App-Partition |
+| `board_build.partitions` | `min_spiffs.csv` | Zwei Programmplätze zu je 1,875 MB für das Firmware-Update aus dem Internet (seit v1.7.0) |
 | `monitor_speed` | 115200 | serielle Ausgabe |
 | `-DBOARD_HAS_PSRAM` | | der Offscreen-Puffer liegt im PSRAM |
 | `-DARDUINO_USB_CDC_ON_BOOT=1` | | der CoreS3 meldet sich als natives USB-CDC |
@@ -428,6 +428,71 @@ Bedienung am CoreS3: Kachel POWER/WECKEN; Tipp auf JA/NEIN löst direkt aus.
 JA ohne WLAN setzt `gWolWakePending`; `wolService()` sendet, sobald `netReady()`
 gilt, und verwirft die Vormerkung nach 60 s (`kWolPendingMaxMs`) oder wenn der
 c64u von selbst antwortet.
+
+# Kernal wechseln
+
+`refreshKernalChoices()` liest `GET /v1/configs/C64 and Cartridge Settings/Kernal ROM`
+und uebernimmt `presets` (hoechstens 24) als Auswahl, `current` als aktiven Kernal.
+`setKernal()` setzt den Wert per `PUT …?value=`, sichert mit
+`PUT /v1/configs:save_to_flash` und startet mit `PUT /v1/machine:reboot` neu.
+Die Kartenkennung wird in `kernalIndexFromName()` erst genau, dann ohne
+Gross-/Kleinschreibung, dann ohne Endung gesucht.
+
+# Konfiguration speichern und laden
+
+Format ist das `.cfg` des c64u (Abschnitt `[Kategorie]`, darunter `Eintrag=Wert`,
+Werte unveraendert, auch fuehrende Leerzeichen). Die ReST-API kann keine Dateien
+schreiben, deshalb laeuft der Dateizugriff ueber den FTP-Dienst des c64u
+(Port 21, `anonymous`, Passwort = Netzwerkpasswort, `PASV`, `TYPE I`; nur `LIST`,
+`RETR`, `STOR`). Funktionen: `ftpLogin`, `ftpPasv`, `ftpList`, `ftpRetr`, `ftpStor`.
+
+- **Speichern** (`cfgSaveTo`): `GET /v1/configs` liefert die Kategorien, je Kategorie
+  `GET /v1/configs/<Kategorie>`; daraus entsteht der Text, der per `STOR` abgelegt wird.
+  Name `<Kernal>_<JJMMTT-hhmm>.cfg` (`cfgNewName`, max. 31 Zeichen, sonst nur der
+  Zeitstempel, ohne Zeit `config`), Zeit per NTP (`configTzTime`, MEZ/MESZ),
+  Doppelte erhalten `-2`, `-3` … (`cfgUniqueName`).
+- **Laden** (`cfgLoadFile`): `RETR` (max. 32 KB), Umwandlung in JSON, `POST /v1/configs`
+  (200 oder 400 = einzelne Eintraege abgelehnt), `save_to_flash`, `machine:reboot`.
+- `Network Settings`, `Ethernet Settings` und `WiFi settings` werden in beiden
+  Richtungen ausgelassen (`cfgSkipCategory`).
+- Bildschirme `ConfigMenu`, `CfgAsk` (Ja/Nein, Vorwahl Ja; beim Backup Nein),
+  `CfgBrowse` (Verzeichnisse, `[ hier speichern ]` bzw. `.cfg`-Dateien).
+  Backup vor dem Laden: `aktuell_<Zeitstempel>.cfg` im Ordner der geladenen Datei.
+
+# Firmware-Update aus dem Internet (OTA)
+
+- **Partitionen:** `min_spiffs.csv` (zwei App-Plaetze zu 0x1E0000). NVS (0x9000) und
+  otadata (0xe000) liegen wie bisher, Einstellungen ueberstehen den Wechsel; der
+  Wechsel selbst braucht einmal USB/webflash.
+- **Beschreibung:** `https://1mhz.de/M5-webflash/firmware/<variante>/ota.json`,
+  Variante `cores3-de` bzw. `cores3-en` (`kOtaVariant`), Basis per Build-Flag
+  `C64U_OTA_BASE_URL` aenderbar (http nur zum Testen):
+
+```json
+{ "variant": "cores3-de", "version": "1.7.0", "size": 1371504,
+  "sha256": "…", "sig": "<base64 DER>", "file": "firmware.bin" }
+```
+
+- **Signatur:** ECDSA P-256 / SHA-256 ueber `"<variant>|<version>|<sha256>"`, Pruefung
+  mit mbedtls gegen den eingebauten oeffentlichen Schluessel `kOtaPubKey`. Variante
+  und Version sind mitsigniert, damit weder ein fremdes Geraeteabbild noch ein
+  umetikettierter Downgrade durchgeht. Der private Schluessel liegt nur auf dem
+  Rechner des Maintainers (`~/.config/c64uremote/ota-signing-key.pem`).
+- **Transport:** HTTPS mit `setInsecure()` – bewusst, Vertrauensanker ist die Signatur
+  (die Zertifikatskette von Let's Encrypt wechselt). Strikte Weiterleitungen, 15 s Timeout.
+- **Ablauf:** `otaCheck()` (nur Heimnetz) → `otaDownload()` streamt in 2-KB-Bloecken in
+  den freien Platz (`Update`), rechnet SHA-256 mit und bricht bei Abweichung mit
+  `Update.abort()` ab → `Update.end(true)` setzt den Startplatz → Neustart.
+- **Automatische Suche** (`otaAutoService`, Einstellung *Update-Suche*, NVS `ota_auto`):
+  hoechstens einmal am Tag (NVS `ota_day` = JJJJMMTT, Zeit per NTP), fruehestens 45 s
+  nach dem Start, nur Heimnetz, nur auf dem Startbild nach 5 s ohne Eingabe und nur mit
+  mindestens 45 KB freiem Block. Die Abfrage laeuft in einer eigenen Task
+  (`otaAutoTask`, 12 KB Stack), damit die Anzeige weiterlaeuft; `otaCheck()` wartet auf
+  sie. Ohne Internet neuer Versuch nach einer Stunde, ohne NTP einmal pro Einschalten.
+  Es wird nur gemeldet (*UPDATE v…*), nie selbst installiert.
+- **Bauen:** `build-webflash.sh` schreibt je Variante eine signierte `ota.json` neben
+  die `firmware.bin` und prueft die Signatur gegen. Fehlt der Schluessel, entsteht
+  keine `ota.json` (Warnung).
 
 # Softwarearchitektur
 

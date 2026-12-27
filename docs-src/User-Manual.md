@@ -43,7 +43,8 @@ The ready-made firmware can be installed straight from the browser, with no VS
 Code or PlatformIO: open **https://1mhz.de/M5-webflash/** in **Chrome** or **Edge** on a computer
 (Safari and Firefox cannot do USB), connect the CoreS3 with a USB **data** cable,
 pick device and language and click *Install*. The same page also
-installs every later update.
+installs every later update – from version 1.7.0 on this also works directly on
+the device (chapter *Firmware update from the internet*).
 
 The firmware from the page contains no credentials. Set up WiFi and the c64u
 address on the device afterwards as described below. If the connection fails,
@@ -109,8 +110,8 @@ At the top the status bar, in the middle the animated logo, below it all
 commands as tiles:
 
 ```
-RESET   REBOOT   MENU    POWER   CPU
-JOY     RFID     SD      STATUS  SETUP
+RESET   REBOOT  MENU    POWER   CPU     KERNAL
+CONFIG  JOY     RFID    SD      STATUS  SETUP
 ```
 
 You simply tap a tile – one tap selects it and runs it straight away.
@@ -122,6 +123,8 @@ You simply tap a tile – one tap selects it and runs it straight away.
 | **MENU** | Opens or closes the Ultimate menu on the C64 |
 | **POWER** | Powers off the C64 – tap twice for safety |
 | **CPU** | View and change the CPU speed |
+| **KERNAL** | Switch the C64 Kernal ROM (e.g. JiffyDOS, DolphinDOS) |
+| **CONFIG** | Save or load the c64u configuration |
 | **JOY** | Swap the joystick ports on the C64 (Normal ↔ Swapped) |
 | **RFID** | Tap a card and start the game stored on it |
 | **SD** | Pick a game directly from the SD card and start it |
@@ -212,6 +215,65 @@ The Ultimate firmware has no dedicated remote command for this. The CoreS3 sets
 the *Joystick Swapper* item in the C64 configuration, exactly like the CPU speed.
 The state therefore survives until it is changed again, a reset included.
 
+# Switching the Kernal
+
+The **KERNAL** tile lists every Kernal ROM on your c64u – the CoreS3 reads the list
+straight from the device. The active Kernal is shown at the top.
+
+Tap one. The CoreS3 sets it, **saves it to the c64u's
+flash** and restarts the C64. The new Kernal therefore stays active after power-off.
+If it is already active, only *KERNAL IS ACTIVE* appears.
+
+Copy new Kernal ROMs to the c64u as usual (folder `/Flash/roms`) and they show up in
+the CoreS3 as well.
+
+# Saving and loading the configuration
+
+The **CONFIG** tile saves the complete c64u configuration to a file or loads a saved one
+back – for example one configuration per game or demo.
+
+The files live **on the c64u** in its own format (`.cfg`), like *Save to file* in
+the c64u menu. You can therefore also load and rename them in the c64u menu, and the
+CoreS3 loads files you saved on the c64u.
+
+Requirement: on the c64u, the **FTP File Service** under *Network Settings* is
+enabled (factory default). The CoreS3 reads and writes the files through it.
+
+## Saving
+
+In the questions, just tap the answer; *Back* at the bottom left goes up one level.
+
+1. Choose **CONFIG → Save**.
+2. Question *save in /Flash/config?* – **Yes** (default) saves there right away.
+3. **No, choose directory** shows the folders of the c64u. Tapping opens a folder,
+   *.. back* goes up one level, **[ save here ]** stores the file in the open folder.
+
+The file name is made of the active Kernal plus date and time, e.g.
+`C64DolphinDos26_261227-1405.cfg` (year, month, day – hour, minute). If the name
+would be longer than 31 characters, only the date is used. If the name already
+exists, `-2` is appended. The CoreS3 gets the time from the internet.
+
+## Loading
+
+1. Choose **CONFIG → Load**.
+2. Question *load from /Flash/config?* – **Yes** shows the files there, **No** lets
+   you look in another folder.
+3. Pick a file.
+4. Question *back up current config first?* – default **No**. With **Yes** the
+   current configuration is written to `current_<date>.cfg` in the same folder first.
+
+The CoreS3 then sets all values, **saves them to the c64u's flash** and restarts the
+C64. The loaded configuration therefore stays after power-off.
+
+## Good to know
+
+- The **Network**, **Ethernet** and **WiFi** sections are always left out when
+  saving and loading, so a configuration can never change the c64u in a way that
+  locks the CoreS3 out.
+- A file may contain only part of the settings, e.g. just the Kernal – then only
+  that part changes.
+- A card does it without asking, see *Command cards*.
+
 # Launching games by card (RFID)
 
 Requirements: RFID2 reader connected, a microSD with your games inserted, and the
@@ -291,13 +353,16 @@ Present it and the command runs immediately, with no menu and no SD card needed.
 | **CPU x MHz** | Sets the CPU to the value stored on the card |
 | **Swap Joystick** | Swaps the joystick ports (Normal ↔ Swapped) |
 | **Joystick Normal / Swapped / WASD P1 / WASD P2** | Sets the port mapping to that fixed value |
+| **Kernal …** | Switches the Kernal permanently and restarts the C64 |
+| **Config …** | Loads a configuration from the c64u permanently and restarts |
 
 ## Creating a command card
 
 1. Choose **NFC-Cmd** in the settings.
 2. Pick the command from the list. After the fixed entries come the joystick
    mappings and then all CPU steps your C64 offers, so a "CPU 10 MHz" card is
-   a single click. *JOY* or *CPU* on the right tells the two blocks apart.
+   a single click. *JOY* or *CPU* on the right tells the blocks apart. After them come the
+   Kernal ROMs (*KRN*) and the files from `/Flash/config` (*CFG*).
 3. Present the card; *KARTE OK* means written and verified.
 
 ## PowerOff with prompt
@@ -341,6 +406,8 @@ CMD:JOY             toggle the joystick ports
 CMD:JOY=SWAPPED     set the ports fixed; also NORMAL, WASD1, WASD2
 CMD:DIRECT=192.168.4  switch direct mode on with this network
 CMD:DIRECT=OFF      direct mode off, back to the stored WiFi
+CMD:KERNAL=JiffyDOS_C64.bin   switch the Kernal (permanent, reboot)
+CMD:CFG=JiffyDos601.cfg      load a configuration (permanent, reboot)
 ```
 
 Case does not matter. The M5Dial and M5Stack Core editions understand the same
@@ -638,6 +705,33 @@ logged in to the direct network.
 - The status page shows *WoL ok* once a MAC is known.
 - While the c64u is running, POWER stays the normal power-off with confirmation.
 
+# Firmware update from the internet
+
+From version 1.7.0 on, the CoreS3 fetches new firmware itself – no computer needed.
+
+1. Choose **SETUP → Firmware update**. The installed version is shown at the top.
+2. The CoreS3 asks 1mhz.de. It shows *up to date* or the new version and its size.
+3. **Tap** to install it. A bar shows the progress, then the CoreS3 restarts.
+   Settings and WiFi data are kept.
+
+The update works on the home network only, not in direct mode (no internet there).
+
+**Automatic check:** with *SETUP → Update check* set to *On* (factory default), the
+CoreS3 looks by itself **once a day** – in the background, shortly after it has
+connected and is on the home screen. If there is a new version, *UPDATE v…* appears
+briefly, the **SETUP** tile turns blue and *Firmware update* shows *new …*. It never installs by itself, only after
+you confirm it in the menu.
+
+**Security:** every firmware is digitally signed. The CoreS3 checks the signature and
+the checksum and installs only firmware that comes from the project and was built for
+exactly this device and language. If the download breaks off, the current firmware
+stays untouched.
+
+**Needed once:** the update requires a new layout of the CoreS3's memory. Coming from
+a version before 1.7.0, install 1.7.0 **once** through the webflash page (see
+*Flashing the firmware*). When asked whether to erase the device, choose *not to
+erase* and your settings are kept. All later updates then go through the menu.
+
 # Settings overview
 
 In **Setup**, after the NFC actions, you find all settings. They are stored
@@ -651,6 +745,8 @@ permanently and reloaded after power-cycling.
 | **NFC-Cmd** | Create a command card (see the *Command cards* chapter) |
 | **NFC-Cmd PowOff** | Default prompt time for a PowerOff command card: 3, 5, 8, 15 s |
 | **WiFi** | Wi-Fi setup submenu (see the *Setting up Wi-Fi* chapter) |
+| **Firmware update** | Looks for new firmware on the internet and installs it (see the *Firmware update from the internet* chapter) |
+| **Update check** | *On* = look once a day in the background and report (factory default), *Off* = manual only |
 | **Auto-NFC** | Background polling interval: *Off*, *1.5s*, *0.7s*, *0.3s* |
 
 ## Powering off

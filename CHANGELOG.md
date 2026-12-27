@@ -2,6 +2,74 @@
 
 C64uRemote für den **M5Stack CoreS3**. Neueste Version zuerst.
 
+## v1.7.0 – 2026-12-27
+
+### Deutsch
+
+**Neu: Kernal wechseln.** Neue Kachel *KERNAL*: Liste aller
+Kernal-ROMs auf dem c64u, Wahl wird im Flash des c64u gespeichert (bleibt nach dem
+Ausschalten), danach Neustart. Befehlskarte `CMD:KERNAL=<Datei>`.
+
+**Neu: Konfiguration speichern und laden.** Neue Kachel *CONFIG*:
+
+- Speichert die ganze Einstellung des c64u als `.cfg` im Format des c64u – die
+  Datei lässt sich auch im Menü des c64u laden und umbenennen, und umgekehrt.
+- Speicherort wird jedes Mal erfragt: *in /Flash/config speichern?* (Vorwahl Ja),
+  bei Nein Verzeichnis wählen.
+- Name aus Kernal und Datum, z. B. `C64DolphinDos26_261227-1405.cfg`, bei mehr als
+  31 Zeichen nur das Datum.
+- Laden ist dauerhaft (im Flash des c64u) mit Neustart; vorher auf Wunsch Backup als
+  `aktuell_<Datum>.cfg` (Vorwahl Nein).
+- Network, Ethernet und WiFi werden nie gespeichert oder geladen.
+- Befehlskarte `CMD:CFG=<Datei>`; unter *NFC-Cmd* stehen die Dateien aus
+  `/Flash/config` zur Auswahl.
+- Benötigt den FTP-Dienst des c64u (*Network Settings > FTP File Service*).
+
+**Neu: Firmware-Update aus dem Internet.** *SETUP → Firmware-Update* sucht auf
+1mhz.de nach neuer Firmware und spielt sie auf. Jede Firmware ist signiert
+(ECDSA P-256) und wird mit Prüfsumme geprüft; aufgespielt wird nur Firmware für
+genau dieses Gerät und diese Sprache. Einmal am Tag sieht der CoreS3 im Hintergrund
+selbst nach und meldet eine neue Version (*SETUP → Update-Suche*, ab Werk an);
+aufgespielt wird nur nach Bestätigung.
+
+**Startbild:** jetzt 12 Kacheln, sechs pro Reihe (KERNAL und CONFIG nach CPU). Gibt es neue Firmware, wird die Kachel SETUP blau.
+
+**Wichtig:** Die Speicheraufteilung hat sich geändert (zwei Programmplätze). Version
+1.7.0 muss deshalb **einmal** per USB/Webflash aufgespielt werden – „nicht löschen“
+wählen, dann bleiben die Einstellungen erhalten. Danach gehen Updates über das Menü.
+
+### English
+
+**New: switch the Kernal.** New *KERNAL* tile: list of all Kernal ROMs
+on the c64u; the choice is saved to the c64u's flash (stays after power-off),
+followed by a restart. Command card `CMD:KERNAL=<file>`.
+
+**New: save and load the configuration.** New *CONFIG* tile:
+
+- Saves the complete c64u configuration as `.cfg` in the c64u's own format – the
+  file can also be loaded and renamed in the c64u menu, and vice versa.
+- The location is asked every time: *save in /Flash/config?* (default yes), with
+  no you choose a directory.
+- Name made of Kernal and date, e.g. `C64DolphinDos26_261227-1405.cfg`, the date
+  only if longer than 31 characters.
+- Loading is permanent (c64u flash) with a restart; optionally a backup as
+  `current_<date>.cfg` first (default no).
+- Network, Ethernet and WiFi are never saved or loaded.
+- Command card `CMD:CFG=<file>`; *NFC-Cmd* offers the files from `/Flash/config`.
+- Needs the c64u's FTP service (*Network Settings > FTP File Service*).
+
+**New: firmware update from the internet.** *SETUP → Firmware update* looks for
+new firmware on 1mhz.de and installs it. Every firmware is signed (ECDSA P-256) and
+checked against its checksum; only firmware for exactly this device and language is
+installed. Once a day the CoreS3 looks by itself in the background and reports a new
+version (*SETUP → Update check*, on by default); it installs only after you confirm.
+
+**Home screen:** now 12 tiles, six per row (KERNAL and CONFIG after CPU). When new firmware is available, the SETUP tile turns blue.
+
+**Important:** the memory layout has changed (two app slots). Version 1.7.0 must
+therefore be installed **once** via USB/webflash – choose "do not erase" and your
+settings are kept. Later updates go through the menu.
+
 ## v1.6.0 – 2026-11-19
 
 ### Deutsch
